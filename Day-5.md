@@ -2,7 +2,7 @@
 
 # Collecting real data and performing some basic ML modeling (Day 5.2)
 
-## Task 1 – Raw IMU Data Collection & Analysis
+## - Task 1 – Raw IMU Data Collection & Analysis
 
 ## 1) Process of collecting raw IMU data
 **Code used:** `IMU_SD_serialtrigger.ino`
@@ -97,7 +97,7 @@ The analysis is useful because:
 ---
 
 
-# Task 2 – Smooth IMU Data Collection & Roll Estimation
+# - Task 2 – Smooth IMU Data Collection & Roll Estimation
 
 ## 1) Process of collecting smooth IMU data
 **Code used:** `IMU_SD_ST_AGEQ.ino`
