@@ -2,8 +2,6 @@
 
 # Collecting real data and performing some basic ML modeling (Day 5.2)
 
----
-
 ## Task 1 – Raw IMU Data Collection & Analysis
 
 ## 1) Process of collecting raw IMU data
