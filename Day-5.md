@@ -1,0 +1,230 @@
+# Day 5 Activities
+
+# Collecting real data and performing some basic ML modeling (Day 5.2)
+
+---
+
+## Task 1 – Raw IMU Data Collection & Analysis
+
+## 1) Process of collecting raw IMU data
+**Code used:** `IMU_SD_serialtrigger.ino`
+
+### Procedure
+1. Upload `IMU_SD_serialtrigger.ino` to M5Stack Core2 using Arduino IDE.
+2. Connect device through serial monitor.
+3. Start/stop recording using serial trigger.
+4. IMU raw measurements are recorded and saved to SD card as a `.csv` file (ex: `raw_imu_log.csv`).
+
+### Raw signals collected
+- Accelerometer: `ax, ay, az` (g)
+- Gyroscope: `gx, gy, gz` (deg/s)
+- Timestamp (ms)
+
+---
+
+## 2) Why perform smoothing/filtering of raw IMU data?
+Raw IMU data is not directly suitable for ML because it contains:
+- high-frequency sensor noise
+- vibration artifacts
+- gravity mixed with motion acceleration (for accelerometer)
+- short spikes/outliers
+
+Therefore smoothing/filtering is required to:
+- stabilize signals
+- reduce noise
+- extract meaningful motion-related patterns
+- improve reliability of ML features
+
+---
+
+## 3) What is performed in feature extraction?
+**Program used:** `m5imu_data_analysis.py`
+
+This program loads raw IMU data and produces both:
+1) visual analysis plots  
+2) time-window based features (motion descriptors)
+
+### (Preprocessing) Timestamp cleaning
+While loading the raw IMU log, some values in the `Timestamp` column were stored as strings or contained invalid entries, which caused errors during plotting and time-based feature extraction.
+To fix this, timestamps were converted into numeric format and invalid rows were removed.
+This preprocessing ensures a valid time axis for plotting and prevents errors in window-based feature extraction.
+
+```python
+df['Timestamp'] = pd.to_numeric(df['Timestamp'], errors='coerce')
+df = df.dropna(subset=['Timestamp']) 
+```
+
+### (a) Examples of feature extraction
+- **SMV (Signal Magnitude Vector)**  
+  SMV = √(ax² + ay² + az²)  
+  → measures overall acceleration intensity
+- **SMV Mean / Max (Window 250ms)**
+  - Mean SMV → overall activity level
+  - Max SMV → detects sudden impact/motion
+- **SMV Standard Deviation**
+  - distinguishes stable vs dynamic motion
+- **Zero Crossing Rate (ZCR)**
+  - counts how often signal crosses 0 within window
+  - captures oscillation / vibration behavior
+- **Gravity Removal (High-pass filter)**
+  - isolates dynamic acceleration by removing gravity component
+
+---
+
+## 4) Comment on the analysis performed (Use and Need)
+The analysis is useful because:
+- Raw IMU plots help verify the data quality (spikes, drift, noise)
+- Gravity removal improves interpretation of acceleration for motion tasks
+- Window-based features convert raw time series into ML-friendly input
+- Features such as SMV max/STD help classify motion intensity and detect events
+
+**Conclusion:** Feature extraction is essential to compress raw sensor time-series into meaningful numerical descriptors for learning algorithms.
+
+---
+
+## Figures (Task 1)
+
+### Raw IMU signals
+![raw_imu_data](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/raw_imu_data.png)
+
+### Extracted features
+![features](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/features.png)
+
+### Gravity removal
+![gravity_removal](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/gravity_removal.png)
+
+---
+
+## Files (Task 1)
+- Raw IMU CSV: https://github.com/minsshub/embai/blob/main/Day5/raw_imu_log.csv
+- Images folder: https://github.com/minsshub/embai/tree/main/Day5/images
+
+
+# Task 2 – Smooth IMU Data Collection & Roll Estimation
+
+## 1) Process of collecting smooth IMU data
+**Code used:** `IMU_SD_ST_AGEQ.ino`
+
+### Action
+- Perform a slow-moving roll motion (slow motion reduces disturbance and improves stability)
+
+### Procedure
+1. Upload `IMU_SD_ST_AGEQ.ino` to M5Stack Core2.
+2. Perform slow roll motion while the device is recording.
+3. IMU signals are saved as smooth dataset CSV (e.g., `imu_smooth.csv`).
+
+---
+
+## 2) What does the program do? (IMU_SD_ST_AGEQ.ino)
+This code records IMU signals at a fixed rate and outputs a stable dataset for roll estimation:
+- IMU sampling at constant rate (e.g., 100 Hz)
+- smoothing / noise suppression
+- preparation for roll estimation using accel + gyro fusion signals
+- produces a smooth dataset suitable for regression modeling
+
+---
+
+## 3) Ground-truth evaluation (How is ground-truth evaluated?)
+In this experiment, the ground-truth roll angle was obtained from the on-board device fusion output (Madgwick / AHRS).
+This fusion combines accelerometer + gyroscope to compute device orientation.
+
+Therefore:
+- **Ground Truth (GT):** roll from device fusion output
+- **Prediction:** roll estimated by regression models using IMU data/features
+
+---
+
+## 4) What is R2 metric?
+R2 (coefficient of determination) measures regression prediction quality.
+
+- R2 = 1.0 → perfect prediction
+- R2 = 0.0 → no explanatory power
+- R2 < 0 → worse than predicting the mean
+
+In this task, R2 is used to compare roll estimation accuracy against ground truth.
+
+---
+
+## 5) Regression algorithms used (description)
+
+### (1) Linear Regression
+- assumes roll is a linear combination of features (ax, ay, az)
+- fast and interpretable, but limited for nonlinear mapping
+
+### (2) Non-linear Regression (Polynomial Regression)
+- expands features using polynomial terms
+- models nonlinear roll relationship better than linear regression
+
+### (3) Decision Tree Regression
+- uses rule-based splitting (if-else thresholds)
+- interpretable but may overfit and produce less smooth outputs
+
+### (4) Random Forest Regression
+- ensemble of many decision trees (averaging)
+- reduces overfitting and improves generalization
+
+### (5) SVM Regression (RBF Kernel)
+- learns nonlinear mapping using kernel trick
+- strong performance for complex relations but needs tuning
+
+### (6) MLP Neural Network Regression
+- feedforward neural network for nonlinear approximation
+- flexible and strong but depends on training stability
+
+---
+
+## 6) Performance comparison (R2 scores)
+
+| Model | R2 Score |
+|------|----------|
+| Linear Regression | 0.9975 |
+| Non-linear Regression (Poly) | 0.9998 |
+| Decision Tree | 0.9888 |
+| Random Forest | 0.9995 |
+| SVM Regression | 0.9997 |
+| MLP NN Regression | 0.9998 |
+
+---
+
+## 7) Which algorithm is the best?
+The best performance (highest R2) was achieved by:
+- **Non-linear (Polynomial) Regression: R2 = 0.9998**
+- **MLP Neural Network Regression: R2 = 0.9998**
+
+Both methods match the ground truth almost perfectly.
+
+**Conclusion:** For smooth roll estimation under slow-motion conditions, Polynomial Regression and MLP NN produce the best prediction accuracy.
+
+---
+
+## Figures (Task 2)
+
+### Smoothed dataset
+![smoothed_data](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/smoothed_data.png)
+
+### Roll comparison (GT vs estimated roll)
+![roll_comparison](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/roll_comparison.png)
+
+### Decision Tree results
+![dt_timeseries](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/dt_timeseries.png)
+![dt_structure](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/dt_structure.png)
+
+### Random Forest results
+![rf_timeseries](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/rf_timeseries.png)
+![rf_tree_structure](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/rf_tree_structure.png)
+
+### SVM results
+![svm_timeseries](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/svm_timeseries.png)
+![svm_manifold](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/svm_manifold.png)
+
+### MLP Neural Network results
+![nn_loss](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/nn_loss.png)
+![nn_timeseries](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/nn_timeseries.png)
+![nn_weights](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/nn_weights.png)
+
+---
+
+## Files (Task 2)
+- Smooth IMU CSV: https://github.com/minsshub/embai/blob/main/Day5/imu_smooth.csv
+- Images folder: https://github.com/minsshub/embai/tree/main/Day5/images
+
