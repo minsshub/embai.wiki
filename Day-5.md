@@ -75,7 +75,6 @@ The analysis is useful because:
 
 **Conclusion:** Feature extraction is essential to compress raw sensor time-series into meaningful numerical descriptors for learning algorithms.
 
----
 
 ## Figures (Task 1)
 
@@ -88,7 +87,6 @@ The analysis is useful because:
 ### Gravity removal
 ![gravity_removal](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/gravity_removal.png)
 
----
 
 ## Files (Task 1)
 - Raw IMU CSV: https://github.com/minsshub/embai/blob/main/Day5/raw_imu_log.csv
@@ -196,7 +194,6 @@ Both models match the ground truth almost perfectly in this slow-motion experime
 - Ground truth was defined using the device fusion roll output (Madgwick/AHRS).
 - Best algorithms: **Polynomial Regression** and **MLP NN Regression** (R2 = 0.9998).
 
----
 
 ## Figures (Task 2)
 
@@ -223,7 +220,6 @@ Both models match the ground truth almost perfectly in this slow-motion experime
 ![nn_timeseries](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/nn_timeseries.png)
 ![nn_weights](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/nn_weights.png)
 
----
 
 ## Files (Task 2)
 - Smooth IMU CSV: https://github.com/minsshub/embai/blob/main/Day5/imu_smooth.csv
