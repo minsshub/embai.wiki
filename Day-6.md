@@ -1,227 +1,166 @@
 # Day 6 Activities
 
-# Collecting real data and performing some basic ML modeling (Day 5.2)
+# HandsOn Day 6 – IMU Smooth Data Classification (M5Stack Core2)
 
-## Task 1 – Raw IMU Data Collection & Analysis
+## 1. Objective
+The goal of this hands-on task is to collect **smoothed IMU sensor data** from M5Stack Core2 using the Arduino code provided in the repository and evaluate multiple classification algorithms on the collected dataset.
 
-## 1) Process of collecting raw IMU data
-**Code used:** `IMU_SD_serialtrigger.ino`
-
-### Procedure
-1. Upload `IMU_SD_serialtrigger.ino` to M5Stack Core2 using Arduino IDE.
-2. Connect device through serial monitor.
-3. Start/stop recording using serial trigger.
-4. IMU raw measurements are recorded and saved to SD card as a `.csv` file (ex: `raw_imu_log.csv`).
-
-### Raw signals collected
-- Accelerometer: `ax, ay, az` (g)
-- Gyroscope: `gx, gy, gz` (deg/s)
-- Timestamp (ms)
-
-
-## 2) Why perform smoothing/filtering of raw IMU data?
-Raw IMU data is not directly suitable for ML because it contains:
-- high-frequency sensor noise
-- vibration artifacts
-- gravity mixed with motion acceleration (for accelerometer)
-- short spikes/outliers
-
-Therefore smoothing/filtering is required to:
-- stabilize signals
-- reduce noise
-- extract meaningful motion-related patterns
-- improve reliability of ML features
-
-
-## 3) What is performed in feature extraction?
-**Program used:** `m5imu_data_analysis.py`
-
-This program loads raw IMU data and produces both:
-1) visual analysis plots  
-2) time-window based features (motion descriptors)
-
-### (Preprocessing) Timestamp cleaning
-While loading the raw IMU log, some values in the `Timestamp` column were stored as strings or contained invalid entries, which caused errors during plotting and time-based feature extraction.
-To fix this, timestamps were converted into numeric format and invalid rows were removed.
-This preprocessing ensures a valid time axis for plotting and prevents errors in window-based feature extraction.
-
-```python
-df['Timestamp'] = pd.to_numeric(df['Timestamp'], errors='coerce')
-df = df.dropna(subset=['Timestamp'])
-```
-
-### (a) Examples of feature extraction
-- **SMV (Signal Magnitude Vector)**  
-  SMV = √(ax² + ay² + az²)  
-  → measures overall acceleration intensity
-- **SMV Mean / Max (Window 250ms)**
-  - Mean SMV → overall activity level
-  - Max SMV → detects sudden impact/motion
-- **SMV Standard Deviation**
-  - distinguishes stable vs dynamic motion
-- **Zero Crossing Rate (ZCR)**
-  - counts how often signal crosses 0 within window
-  - captures oscillation / vibration behavior
-- **Gravity Removal (High-pass filter)**
-  - isolates dynamic acceleration by removing gravity component
-
-
-## 4) Comment on the analysis performed (Use and Need)
-The analysis is useful because:
-- Raw IMU plots help verify the data quality (spikes, drift, noise)
-- Gravity removal improves interpretation of acceleration for motion tasks
-- Window-based features convert raw time series into ML-friendly input
-- Features such as SMV max/STD help classify motion intensity and detect events
-
-**Conclusion:** Feature extraction is essential to compress raw sensor time-series into meaningful numerical descriptors for learning algorithms.
-
-
-## Figures (Task 1)
-
-### Raw IMU signals
-![raw_imu_data](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/raw_imu_data.png)
-
-### Extracted features
-![features](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/features.png)
-
-### Gravity removal
-![gravity_removal](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/gravity_removal.png)
-
-
-## Files (Task 1)
-- Raw IMU CSV: https://github.com/minsshub/embai/blob/main/Day5/raw_imu_log.csv
-- Images folder: https://github.com/minsshub/embai/tree/main/Day5/images
-
+Repository reference: http://github.com/venki666/embai
 
 ---
 
+## 2. Data Collection (IMU Smooth Logging)
 
-# Task 2 – Smooth IMU Data Collection & Roll Estimation
+### 2.1 Sensor Signals
+The IMU system outputs **9 smoothed signals** per timestamp:
+- Accelerometer (smooth): ax, ay, az
+- Gyroscope (smooth): gx, gy, gz
+- Orientation (Madgwick filter): roll, pitch, yaw
 
-### 1) Process of collecting smooth IMU data
-**Code used:** `IMU_SD_ST_AGEQ.ino`
+Each CSV file contains the following format:
 
-**Action**
-- Perform a slow-moving roll motion (slow motion reduces disturbance and improves stability)
+timestamp, ax_smooth, ay_smooth, az_smooth, gx_smooth, gy_smooth, gz_smooth, roll, pitch, yaw
 
-**Procedure**
-1. Upload `IMU_SD_ST_AGEQ.ino` to M5Stack Core2.
-2. Perform slow roll motion while the device is recording.
-3. IMU signals are saved as smooth dataset CSV (e.g., `imu_smooth.csv`).
+---
 
-### 2) What does the program do? (IMU_SD_ST_AGEQ.ino)
-This code records IMU signals at a fixed rate and generates a stable dataset for roll estimation:
-- samples accelerometer + gyroscope signals at a constant rate (e.g., 100 Hz)
-- applies smoothing / noise suppression to reduce high-frequency noise
-- runs **Madgwick AHRS (sensor fusion)** to estimate roll/pitch/yaw in real time
-- saves both smooth IMU signals and fused orientation outputs into a CSV file (e.g., imu_smooth.csv)
+### 2.2 Recording Method
+We recorded smooth IMU data using the Arduino sketch:
 
-This produces stable motion + orientation data suitable for regression modeling.
+**IMU_SD_ST_AGEQ.ino**
 
-### 3) Ground-truth evaluation (How is ground-truth evaluated?)
-In this experiment, the ground-truth roll angle was obtained from the **on-board device fusion output (Madgwick / AHRS)**.
-This fusion combines accelerometer + gyroscope signals and provides a stable roll estimate, which is used as the reference ground truth in this task.
+To create a dataset for classification:
+1. The M5Stack Core2 was connected and used to record motion data.
+2. Each action was recorded for ~30 seconds.
+3. The stored file name was changed for each action (m0–m4) to ensure each class was saved separately.
+4. CSV files were extracted from the SD card and moved to the Python workspace.
 
-Therefore:
-- **Ground Truth (GT):** roll angle from device fusion (Madgwick/AHRS)
-- **Prediction:** roll estimated by regression models using IMU data/features
+---
 
-### 4) What is R2 metric?
-R2 (coefficient of determination) measures regression prediction quality.
+## 3. Action Classes (5 motions)
+We collected **5 slow-moving actions** that can be useful for activity classification.
 
-- **R2 = 1.0:** perfect prediction
-- **R2 = 0.0:** no explanatory power
-- **R2 < 0:** worse than predicting the mean
+| Class Label | Action Description |
+|-----------|---------------------|
+| m0 (static) | Up-down motion (moderate first 15s, fast last 15s) |
+| m1 (shortdmbl) | Left-right shaking with small angle |
+| m2 (longdmbl) | Left-right shaking (moderate first 15s, fast last 15s) |
+| m3 (underdmbl) | Slow rotation |
+| m4 (rotationdmbl) | Drinking water action |
 
-In this task, R2 is used to compare roll estimation accuracy against the ground truth (device fusion roll).
+Each action was stored in separate files:
+- imu_smooth_m0.csv
+- imu_smooth_m1.csv
+- imu_smooth_m2.csv
+- imu_smooth_m3.csv
+- imu_smooth_m4.csv
 
-### 5) Regression algorithms used (description)
+---
 
-**(1) Linear Regression**
-- Assumes roll is a linear combination of features (ax, ay, az)
-- Fast and interpretable, but limited for nonlinear mapping
+## 4. Feature Extraction (Windowing)
+To transform time-series signals into machine learning input vectors, we used window-based features:
 
-**(2) Non-linear Regression (Polynomial Regression)**
-- Expands features using polynomial terms
-- Models nonlinear roll relationship better than linear regression
+- Sampling rate: 100 Hz
+- Window size: 100 samples (1 second)
+- Stride: 50 samples (0.5 second overlap)
 
-**(3) Decision Tree Regression**
-- Uses rule-based splitting (if-else thresholds)
-- Interpretable but may overfit and produce less smooth outputs
+Each window produces **45 features**:
+- 9 channels × 5 statistics per channel  
+(mean, std, min, max, mean-square energy)
 
-**(4) Random Forest Regression**
-- Ensemble of decision trees (averaging)
-- Reduces overfitting and improves generalization
+Total extracted windows:
+- Total windows: 296
+- Feature dimension: 45
+- Windows per class: approximately balanced (~59–60 each)
 
-**(5) SVM Regression (RBF Kernel)**
-- Learns nonlinear mapping using kernel trick
-- Strong performance for complex relations but needs tuning
+Dataset split:
+- Train: 60%
+- Validation: 20%
+- Test: 20%
 
-**(6) MLP Neural Network Regression**
-- Feedforward neural network for nonlinear approximation
-- Flexible and strong but depends on training stability
+---
 
-### 6) Performance comparison (R2 scores)
+## 5. Classification Algorithms Tested
+We evaluated classification accuracy for the following classifiers:
 
-| Model | R2 Score |
-|------|----------|
-| Linear Regression | 0.9975 |
-| Non-linear Regression (Poly) | 0.9998 |
-| Decision Tree | 0.9888 |
-| Random Forest | 0.9995 |
-| SVM Regression | 0.9997 |
-| MLP NN Regression | 0.9998 |
+1. Decision Tree
+2. Random Forest
+3. SVM (RBF kernel)
+4. MLP Neural Network
+5. MLP-BP Neural Network (backpropagation version)
 
-**Discussion**
-- Polynomial Regression / SVM / MLP achieved near-perfect R2 because roll is strongly correlated with gravity direction in slow-motion conditions.
-- Decision Tree showed the lowest R2 since tree-based models may create non-smooth predictions and can overfit small variations in the dataset.
-- Random Forest improved over Decision Tree by averaging multiple trees, leading to better generalization and higher accuracy.
+---
 
-### 7) Which algorithm is the best?
-The best regression performance (highest R2) was achieved by:
-- **Non-linear (Polynomial) Regression: R2 = 0.9998**
-- **MLP Neural Network Regression: R2 = 0.9998**
+## 6. Results Summary (Test Set Performance)
 
-Both models match the ground truth almost perfectly in this slow-motion experiment.
+| Model | Accuracy | Precision | Recall | F1-score |
+|------|----------|-----------|--------|----------|
+| Decision Tree | 0.80 | 0.70 | 0.80 | 0.733 |
+| Random Forest | 1.00 | 1.00 | 1.00 | 1.00 |
+| SVM (RBF) | 1.00 | 1.00 | 1.00 | 1.00 |
+| MLP NN | 1.00 | 1.00 | 1.00 | 1.00 |
+| MLP-BP NN | 1.00 | 1.00 | 1.00 | 1.00 |
 
-**Final Conclusion**
-- For this controlled slow-motion roll dataset, **Polynomial Regression and MLP NN** produced the best regression accuracy.
-- In real-world usage, however, **sensor fusion (Madgwick / complementary fusion)** remains the most reliable method because it avoids gyro drift and reduces accelerometer noise.
+---
 
-## Final Summary
-- Task 1: Successfully collected raw IMU data and performed analysis + feature extraction.
-- Task 2: Collected smooth IMU data and compared regression models for roll estimation.
-- Ground truth was defined using the device fusion roll output (Madgwick/AHRS).
-- Best algorithms: **Polynomial Regression** and **MLP NN Regression** (R2 = 0.9998).
+## 7. Discussion / Comments on Performance
 
+### 7.1 Decision Tree (DT) – Accuracy = 0.80
+Decision Tree uses a single tree structure with hard thresholds.  
+Although it performed reasonably well, it showed misclassification between some classes.
 
-## Figures (Task 2)
+From the confusion matrix:
+- One class ("static") was incorrectly classified as "longdmbl" multiple times.
 
-### Smoothed dataset
-![smoothed_data](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/smoothed_data.png)
+This indicates that some motion patterns overlap in feature space, and DT is sensitive to such overlap because it relies on a limited number of splits.
 
-### Roll comparison (GT vs estimated roll)
-![roll_comparison](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/roll_comparison.png)
+---
 
-### Decision Tree results
-![dt_timeseries](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/dt_timeseries.png)
-![dt_structure](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/dt_structure.png)
+### 7.2 Random Forest (RF) – Accuracy = 1.00
+Random Forest achieved perfect classification performance.  
+This is expected because RF is an ensemble of multiple decision trees, which reduces overfitting and increases robustness.
 
-### Random Forest results
-![rf_timeseries](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/rf_timeseries.png)
-![rf_tree_structure](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/rf_tree_structure.png)
+RF also produced feature importance plots showing that yaw/pitch-related features were highly informative for separating classes.
 
-### SVM results
-![svm_timeseries](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/svm_timeseries.png)
-![svm_manifold](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/svm_manifold.png)
+---
 
-### MLP Neural Network results
-![nn_loss](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/nn_loss.png)
-![nn_timeseries](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/nn_timeseries.png)
-![nn_weights](https://raw.githubusercontent.com/minsshub/embai/main/Day5/images/nn_weights.png)
+### 7.3 SVM (RBF) – Accuracy = 1.00
+SVM performed perfectly due to strong nonlinear separation ability in a high-dimensional feature space.
+The PCA decision region plot shows clearly separable clusters for the 5 actions.
 
+---
 
-## Files (Task 2)
-- Smooth IMU CSV: https://github.com/minsshub/embai/blob/main/Day5/imu_smooth.csv
-- Images folder: https://github.com/minsshub/embai/tree/main/Day5/images
+### 7.4 MLP NN and MLP-BP NN – Accuracy = 1.00
+Both neural network models achieved 100% accuracy and near-zero log loss.  
+The learning curves show that training and validation losses decrease steadily, indicating stable convergence.
 
+Neural networks can model complex nonlinear boundaries, so they easily separated the collected actions.
+
+---
+
+### 7.5 Overall Interpretation
+- DT performed slightly worse due to limited model complexity.
+- RF, SVM, and MLP models achieved perfect results because the extracted features separate the actions strongly.
+- The dataset is relatively small, and the action patterns may be highly distinct, enabling overfitting for complex models.
+
+In real-world conditions, performance may drop due to:
+- varying execution speed of actions
+- different body positions
+- noise and irregular motion patterns
+- different users performing actions
+
+Therefore, DT provides a weaker baseline, while RF/SVM/MLP provide stronger classification capability.
+
+---
+
+## 8. Conclusion
+We successfully collected smoothed IMU sensor data for 5 different actions using M5Stack Core2 and evaluated multiple classification methods.
+
+The best-performing models were:
+- Random Forest
+- SVM (RBF)
+- MLP NN
+- MLP-BP NN
+
+Decision Tree showed lower performance due to confusion between similar actions, but it remains a useful interpretable baseline model.
+
+This completes the required evaluation for HandsOn Day 6.
