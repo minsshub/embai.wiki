@@ -54,6 +54,7 @@ The fusion analysis generated the following plots:
 - Motion distribution (stationary / slow / fast)
 
  **BMI160 Sensor Fusion Analysis Output**
+![BMI160 Analysis](https://github.com/minsshub/embai/blob/main/Day7/BMI160%20Analysis.png?raw=true)
 
 ## A-4. Discussion
 The sensor fusion output successfully converted raw IMU signals into stable orientation features (**Euler angles, quaternions**).  
@@ -92,7 +93,7 @@ The script produced key preprocessing visualizations:
 - Spectrogram (time-frequency)
 
 ✅ **Audio Analysis Output**
-
+![INMP441 Analysis](https://github.com/minsshub/embai/blob/main/Day7/INMP441%20Analysis.png?raw=true)
 
 ## B-4. Discussion
 Audio recording on Raspberry Pi Zero W2 worked successfully through the **I2S interface**.  
