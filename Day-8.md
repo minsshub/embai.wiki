@@ -74,23 +74,23 @@ Audio file characteristics:
 ### A) `spectrogram_display.py`
 Waveform + Spectrogram output:
 
-![Waveform+Spectrogram](./plot_2026-01-15%2010-59-34_3.png)
+![Waveform+Spectrogram](https://raw.githubusercontent.com/minsshub/embai/main/Day8/images/plot_2026-01-15%2010-59-34_3.png)
 
 ---
 
 ### B) `myfilter.py`
 FFT + Spectrogram output (after filtering):
 
-![FFT](./plot_2026-01-15%2010-59-34_1.png)
+![FFT](https://raw.githubusercontent.com/minsshub/embai/main/Day8/images/plot_2026-01-15%2010-59-34_1.png)
 
-![Spectrogram](./plot_2026-01-15%2010-59-34_2.png)
+![Spectrogram](https://raw.githubusercontent.com/minsshub/embai/main/Day8/images/plot_2026-01-15%2010-59-34_2.png)
 
 ---
 
 ### C) `mfcc_display.py`
 MFCC Spectrogram output:
 
-![MFCC](./plot_2026-01-15%2010-59-34_0.png)
+![MFCC](https://raw.githubusercontent.com/minsshub/embai/main/Day8/images/plot_2026-01-15%2010-59-34_0.png)
 
 ---
 
