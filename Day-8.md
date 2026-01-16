@@ -117,6 +117,8 @@ We used Arduino sketch `M5Core2_AHT20_MQTT.ino` to:
 Example JSON payload:
 ```json
 {"loc":"team1", "temp":"22.75", "hum":"26.33"}
+```
+
 # 2-2) Key configuration
 To send data to the instructor MQTT broker, key parameters were updated:
 
