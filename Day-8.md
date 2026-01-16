@@ -34,7 +34,7 @@ We recorded real audio and analyzed it using spectrogram and MFCC visualization 
 
 ---
 
-## ✅ Hands-on Session (Microphone)
+## Hands-on Session (Microphone)
 
 ### 1) Test microphone devices
 We tested microphone input from two devices:
@@ -60,7 +60,7 @@ The recorded `.wav` file was transferred to PC and analyzed using Python scripts
 
 ---
 
-## 📌 Results (Example Output)
+## Results (Example Output)
 - Sample Rate (SR): **16000 Hz**
 - Duration: **13.76 sec**
 - Total Samples: **220160**
@@ -68,16 +68,31 @@ The recorded `.wav` file was transferred to PC and analyzed using Python scripts
 
 ---
 
-##  Visualizations
+## Visualizations (Python Output by Script)
 
-### (1) FFT Result
-![FFT](./images/plot_2026-01-15%2010-59-34_1.png)
+### 1) `spectrogram_display.py`
+This script visualizes the recorded audio in:
+- **Waveform (Time Domain)**
+- **Spectrogram (Time–Frequency Domain)**
 
-### (2) Spectrogram Result
-![Spectrogram](./images/plot_2026-01-15%2010-59-34_2.png)
-
-### (3) Waveform + Spectrogram
 ![Waveform+Spectrogram](./images/plot_2026-01-15%2010-59-34_3.png)
 
-### (4) MFCC Spectrogram (13 Coefficients)
+---
+
+### 2) `myfilter.py`
+This script applies audio filters (lowpass / highpass / bandpass) and analyzes the filtered signal.
+It produces:
+- **FFT (Frequency Domain)**
+- **Spectrogram after filtering**
+
+![FFT](./images/plot_2026-01-15%2010-59-34_1.png)
+
+![Spectrogram](./images/plot_2026-01-15%2010-59-34_2.png)
+
+---
+
+### 3) `mfcc_display.py`
+This script extracts audio features used in speech/audio ML:
+- **MFCC Spectrogram (13 coefficients)**
+
 ![MFCC](./images/plot_2026-01-15%2010-59-34_0.png)
